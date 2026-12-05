@@ -1,43 +1,44 @@
-# GeoFoto Gizi — Kamera Lapangan (Versi 1)
+# GeoFoto Gizi v2 — Kamera Lapangan
 
-Kamera berbasis web dengan cap otomatis berisi jam, tanggal, hari, alamat, koordinat GPS,
-kegiatan, tempat, nama petugas/dosen, instansi, catatan, logo, dan kode foto.
-Tidak perlu login atau server. Semua pengaturan tersimpan di HP masing-masing.
+GeoFoto Gizi v2 adalah penyempurnaan dari Versi 1. Aplikasi tetap berbasis web/PWA, tidak memerlukan login atau server, dan pengaturan tersimpan di browser/HP masing-masing pengguna.
 
-## Pasang di GitHub (±5 menit)
-1. Login akun GitHub **jurusan-gizi** → New repository → nama `geofoto` → Public → Create.
-2. Klik "uploading an existing file", unggah: `index.html`, `manifest.json`, `sw.js`, dan folder `icons`
-   (seret folder icons sekaligus). Klik Commit.
-3. Settings → Pages → Branch: main / (root) → Save.
-4. Link aplikasi: **https://jurusan-gizi.github.io/geofoto/**
+## Fitur utama
+- Kamera depan/belakang, pengaturan blitz, dan orientasi portrait/landscape.
+- Cap foto berisi waktu pemotretan aktual, tanggal kegiatan, alamat, koordinat GPS, nama petugas, instansi, kegiatan, tempat, catatan, logo, dan kode foto.
+- **Tanggal kegiatan dapat diatur manual oleh pengguna.**
+- Format tanggal angka (13/11/2026) atau panjang (13 November 2026).
+- Metadata EXIF tetap menggunakan waktu pemotretan aktual dan koordinat GPS aktual.
+- Unduh/bagikan foto dan galeri sesi pemotretan.
+- Dukungan PWA/offline untuk fungsi yang sudah tersimpan di cache.
 
-## Cara pakai (untuk dibagikan ke pengguna)
-1. Buka link di **Chrome** (Android) atau **Safari** (iPhone). Izinkan Kamera & Lokasi.
-2. Pertama kali: isi **Nama** dan **Instansi** (⚙️). Logo instansi opsional.
-3. Ketuk baris **📋 kegiatan** di atas → pilih/isi kegiatan, tempat, catatan.
-4. Tunggu label **GPS ±… m** berwarna hijau, lalu tekan tombol bulat untuk memotret.
-5. Foto langsung tersimpan di folder **Download** dan muncul di **Galeri**.
-   iPhone: setelah memotret tekan **Bagikan → Simpan Gambar**.
-6. Supaya terasa seperti aplikasi: menu Chrome ⋮ → **Tambahkan ke layar utama** / **Instal aplikasi**.
+## Pengaturan tanggal kegiatan
+1. Ketuk chip kegiatan di bagian atas.
+2. Isi nama kegiatan, tempat, dan catatan jika diperlukan.
+3. Centang **Atur tanggal kegiatan secara manual**.
+4. Pilih tanggal yang ingin dicantumkan pada foto.
+5. Ketuk **Pakai**.
+6. Tanggal pilihan akan tercetak pada watermark. Jam, tanggal pemotretan aktual pada keterangan tambahan, dan metadata EXIF tetap menunjukkan waktu pengambilan foto sebenarnya.
 
-## Ukuran keterangan (⚙️ Pengaturan)
-Keterangan menempel di bagian bawah foto dengan latar gelap transparan. Ukuran teks: **Kecil** (bawaan, disarankan), Sedang, atau Besar.
+Jika pilihan manual tidak dicentang, tanggal pada foto mengikuti tanggal HP secara otomatis.
 
-## Blitz (tombol ⚡ di kanan atas)
-Ketuk berulang untuk berganti mode:
-- **⚡** mati
-- **⚡A** menyala saat memotret
-- **🔦** selalu menyala, khusus kamera belakang (berguna untuk memotret di ruangan gelap)
+## Pemasangan di GitHub Pages
+1. Buka repository GitHub yang digunakan untuk GeoFoto Gizi.
+2. Unggah dan timpa seluruh file dari paket v2: `index.html`, `manifest.json`, `sw.js`, dan folder `icons`.
+3. Pastikan GitHub Pages aktif pada branch dan folder yang benar.
+4. Buka ulang aplikasi. Jika masih menampilkan versi lama, tutup aplikasi/browser lalu buka kembali. Service Worker v2 menggunakan cache baru untuk memuat pembaruan.
 
-Kamera depan memakai **layar putih terang** sebagai lampu. Di iPhone, browser tidak mengizinkan akses lampu
-kamera, jadi yang dipakai juga layar putih.
+## Cara menggunakan
+1. Buka aplikasi melalui HTTPS menggunakan Chrome Android atau Safari iPhone.
+2. Izinkan akses kamera dan lokasi.
+3. Isi nama petugas dan instansi pada menu Pengaturan.
+4. Pilih kegiatan dan atur tanggal kegiatan bila diperlukan.
+5. Tunggu GPS memperoleh lokasi. Ambil foto.
+6. Pada Android, foto dapat diunduh ke folder Download. Pada iPhone, gunakan Bagikan lalu Simpan Gambar.
 
-## Catatan
-- Tanpa sinyal internet: kamera, jam, dan koordinat tetap jalan. Alamat tidak muncul
-  (butuh internet), jadi yang tercetak hanya koordinat.
-- Lokasi GPS juga ditanam di data foto (EXIF), sehingga foto bisa tampil di peta Galeri / Google Photos.
-- Kode foto dibuat dari waktu, koordinat, nama, dan kegiatan. Fungsinya sebagai penanda unik
-  tiap foto, bukan jaminan anti-edit.
-- Alamat diambil dari OpenStreetMap (gratis). Nama desa/kecamatan kadang kurang tepat di daerah
-  terpencil. Gunakan kolom **Tempat** untuk menuliskan nama lokasi yang benar.
-- Etika: minta izin sebelum memotret ibu, balita, dan warga; foto sasaran tidak untuk media sosial.
+## Catatan penting
+- Tanggal yang diatur manual hanya mengubah tanggal kegiatan yang tercetak pada watermark; bukan mengubah waktu asli pengambilan foto.
+- EXIF tetap menyimpan waktu pemotretan aktual serta GPS yang tersedia.
+- Alamat membutuhkan internet. Koordinat GPS membutuhkan izin lokasi dan sinyal GPS yang memadai.
+- Galeri internal masih berupa galeri sesi berjalan; daftar foto dapat hilang saat halaman dimuat ulang. Foto yang sudah diunduh tetap berada di penyimpanan perangkat.
+- Kode foto merupakan penanda unik, bukan jaminan bahwa foto tidak dapat diedit.
+- Minta persetujuan sebelum memotret ibu, balita, atau warga. Hindari membagikan foto yang mengandung identitas atau lokasi sensitif tanpa izin.
