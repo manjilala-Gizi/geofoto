@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<title>GeoFoto Gizi v2 — Kamera Lapangan</title>
+<title>GeoFoto Gizi v2.1 — Kamera Lapangan</title>
 <style>
   :root{--hijau:#0f766e;--kuning:#fbbf24}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -116,12 +116,6 @@
     <input type="text" id="inTempat" placeholder="mis. Posyandu Mawar, Desa Bontomarannu">
     <label for="inCatatan">Catatan (opsional)</label>
     <textarea id="inCatatan" placeholder="mis. Penimbangan 32 balita, 3 BGM"></textarea>
-    <label class="cek" style="margin-top:14px"><input type="checkbox" id="cAturTanggal"> Atur tanggal kegiatan secara manual</label>
-    <div id="boxAturTanggal" class="hide">
-      <label for="inTanggalKegiatan">Tanggal kegiatan</label>
-      <input type="date" id="inTanggalKegiatan">
-      <div class="catatan">Tanggal yang dipilih akan tercetak pada foto. Jam pemotretan, koordinat GPS, dan waktu pada metadata EXIF tetap mengikuti waktu sebenarnya saat foto diambil.</div>
-    </div>
     <button class="tombol" id="simpanKegiatan">Pakai</button>
   </div>
 </div>
@@ -155,6 +149,12 @@
     <label>Format tanggal</label>
     <div class="pil" id="pilFormat">
       <button data-v="angka">13/11/2026</button><button data-v="panjang">13 November 2026</button>
+    </div>
+    <label class="cek"><input type="checkbox" id="cAturTanggal"> Gunakan tanggal kegiatan manual</label>
+    <div id="boxAturTanggal" class="hide">
+      <label for="inTanggalKegiatan">Tanggal kegiatan</label>
+      <input type="date" id="inTanggalKegiatan">
+      <div class="catatan">Tanggal ini ditampilkan pada foto. Jam pemotretan, GPS, dan metadata EXIF tetap menggunakan data aktual.</div>
     </div>
     <label for="inDaftar">Daftar kegiatan cepat (pisahkan dengan koma)</label>
     <textarea id="inDaftar"></textarea>
@@ -205,6 +205,30 @@ function simpanS(){ try{ localStorage.setItem('geofoto', JSON.stringify(S)); }ca
 /* ---------- state ---------- */
 let stream = null, hadap = 'environment', pos = null, alamat = '', alamatPos = null, alamatWaktu = 0;
 let logoImg = null, fotoSesi = [], fotoAktif = -1;
+let petaImg = null, petaKey = '', petaLoadingKey = '';
+async function muatPeta(coords){
+  if (!coords || !navigator.onLine) return;
+  const z = 16, n = 2 ** z;
+  const latRad = coords.latitude * Math.PI / 180;
+  const xt = (coords.longitude + 180) / 360 * n;
+  const yt = (1 - Math.asinh(Math.tan(latRad)) / Math.PI) / 2 * n;
+  const tx = Math.floor(xt), ty = Math.floor(yt);
+  const key = `${z}/${tx}/${ty}`;
+  if (key === petaKey || key === petaLoadingKey) return;
+  petaLoadingKey = key;
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    try{
+      const test = document.createElement('canvas'); test.width = test.height = 2;
+      test.getContext('2d').drawImage(img,0,0,2,2); test.toDataURL('image/png');
+      petaImg = img; petaKey = key; gambarOverlay();
+    }catch(e){ petaImg = null; petaKey = key; gambarOverlay(); }
+    petaLoadingKey = '';
+  };
+  img.onerror = () => { petaImg = null; petaKey = key; petaLoadingKey = ''; gambarOverlay(); };
+  img.src = `https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`;
+}
 
 function toast(t, ms=2600){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove('on'), ms); }
 function muatLogo(){ logoImg = null; if (!S.logo) return; const i = new Image(); i.onload = () => logoImg = i; i.src = S.logo; }
@@ -319,6 +343,7 @@ function mulaiGPS(){
   if (!navigator.geolocation){ $('status').textContent = '❌ HP tidak mendukung GPS'; return; }
   navigator.geolocation.watchPosition(p => {
     pos = p;
+    muatPeta(p.coords);
     $('status').className = 'status ok';
     $('status').textContent = `📍 GPS ±${Math.round(p.coords.accuracy)} m` + (navigator.onLine ? '' : ' · offline');
     cariAlamat();
@@ -396,45 +421,84 @@ function zonaWaktu(){
 }
 const SKALA = { kecil:.55, sedang:.7, besar:.9 };
 const fontCap = (s,b) => `${b?'700':'500'} ${s}px system-ui,-apple-system,Roboto,sans-serif`;
-/** Menyusun baris keterangan & menghitung tingginya */
+/** Menyusun keterangan dengan peta mini di kiri bawah */
 function susunCap(ctx, W, u, d, kode){
-  const pad = u*4, lebar = W - pad*2, baris = [];
-  const tambah = (teks, s, b, w, maks=1) => { if (!teks) return; ctx.font = fontCap(s,b);
-    bungkus(ctx, teks, lebar, maks).forEach(t => baris.push([t, s, b, w])); };
-  tambah(d.susulan, u*3.0, true, '#fde68a', 2);
-  tambah(d.kegiatan ? '📋 ' + d.kegiatan : '', u*4.2, true, '#fbbf24', 2);
-  tambah(d.tempat, u*3.4, true, '#ffffff', 1);
-  tambah(d.alamat, u*3.1, false, '#ffffff', 2);
-  tambah(d.koord, u*3.0, false, '#e2e8f0', 1);
-  tambah(d.orang, u*3.1, true, '#ffffff', 1);
-  tambah(d.catatan ? '📝 ' + d.catatan : '', u*3.0, false, '#e2e8f0', 2);
+  const pad = u*4, gap = u*3, petaW = Math.min(W*.235, u*43), petaH = u*27;
+  const lebarPenuh = W - pad*2, lebarDetail = W - pad*2 - petaW - gap;
+  const atas = [], bawah = [];
+  const tambah = (arr, teks, s, b, warna, maks, lebar) => {
+    if (!teks) return;
+    ctx.font = fontCap(s,b);
+    bungkus(ctx, teks, lebar, maks).forEach(t => arr.push([t,s,b,warna]));
+  };
+  tambah(atas, d.kegiatan ? '📋 ' + d.kegiatan : '', u*4.2, true, '#fbbf24', 2, lebarPenuh);
+  tambah(atas, d.tempat, u*3.4, true, '#ffffff', 1, lebarPenuh);
+  tambah(bawah, d.alamat, u*3.0, false, '#ffffff', 2, lebarDetail);
+  tambah(bawah, d.koord, u*2.85, false, '#e2e8f0', 2, lebarDetail);
+  tambah(bawah, d.orang, u*3.0, true, '#ffffff', 2, lebarDetail);
+  tambah(bawah, d.catatan ? '📝 ' + d.catatan : '', u*2.8, false, '#e2e8f0', 2, lebarDetail);
   const jamS = u*11;
-  let tinggi = jamS + u*2;
-  baris.forEach(b => tinggi += b[1]*1.35);
-  tinggi += kode ? u*4.5 : u*1.5;
-  return { pad, jamS, baris, tinggi: tinggi + pad*1.2 };
+  const tinggiAtas = atas.reduce((n,b)=>n+b[1]*1.35,0);
+  const tinggiBawah = bawah.reduce((n,b)=>n+b[1]*1.35,0);
+  const tinggiBawahPeta = Math.max(petaH, tinggiBawah);
+  const kodeH = kode ? u*5 : u*1.5;
+  const tinggi = jamS + u*2 + tinggiAtas + u*2 + tinggiBawahPeta + kodeH + pad*1.2;
+  return { pad, jamS, atas, bawah, petaW, petaH, gap, tinggi };
+}
+function gambarPetaMini(ctx, x, y, w, h, coords){
+  ctx.save();
+  ctx.fillStyle = 'rgba(248,250,252,.96)';
+  if (ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x,y,w,h,Math.max(4,w*.06)); ctx.fill(); }
+  else ctx.fillRect(x,y,w,h);
+  ctx.beginPath(); ctx.rect(x+2,y+2,w-4,h-4); ctx.clip();
+  if (petaImg){
+    ctx.drawImage(petaImg,x+2,y+2,w-4,h-4);
+    // Posisi pin berdasarkan posisi koordinat di dalam tile OpenStreetMap.
+    const z=16,n=2**z,lat=coords ? coords.latitude : 0,lon=coords ? coords.longitude : 0;
+    const xx=(lon+180)/360*n, yy=(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n;
+    const px=x+2+((xx-Math.floor(xx))*256/256)*(w-4);
+    const py=y+2+((yy-Math.floor(yy))*256/256)*(h-4);
+    ctx.fillStyle='#dc2626'; ctx.beginPath(); ctx.arc(px,py,Math.max(4,w*.035),0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(1,w*.012); ctx.stroke();
+  } else {
+    ctx.fillStyle='#e2e8f0'; ctx.fillRect(x+2,y+2,w-4,h-4);
+    ctx.strokeStyle='#b6c5c3'; ctx.lineWidth=Math.max(1,w*.012);
+    for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(x+w*k/4,y+2);ctx.lineTo(x+w*k/4,y+h-2);ctx.stroke();}
+    for(let k=1;k<3;k++){ctx.beginPath();ctx.moveTo(x+2,y+h*k/3);ctx.lineTo(x+w-2,y+h*k/3);ctx.stroke();}
+    ctx.strokeStyle='#fff';ctx.lineWidth=Math.max(3,w*.055);
+    ctx.beginPath();ctx.moveTo(x+w*.05,y+h*.75);ctx.lineTo(x+w*.38,y+h*.55);ctx.lineTo(x+w*.62,y+h*.62);ctx.lineTo(x+w*.95,y+h*.25);ctx.stroke();
+    ctx.fillStyle='#dc2626';ctx.beginPath();ctx.arc(x+w*.53,y+h*.48,Math.max(4,w*.04),0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle='rgba(255,255,255,.9)'; ctx.font=`${Math.max(8,w*.055)}px system-ui`; ctx.textBaseline='bottom';
+  ctx.fillText('© OpenStreetMap',x+w*.04,y+h-3);
 }
 /** Menggambar keterangan mulai dari y0 (atas blok) */
 function tulisCap(ctx, W, y0, u, L, d, kode, logoKanan){
-  const { pad, jamS, baris } = L;
+  const { pad, jamS, atas, bawah, petaW, petaH, gap } = L;
   let y = y0 + pad*.6 + jamS;
   ctx.textBaseline = 'alphabetic';
   ctx.font = fontCap(jamS, true); ctx.fillStyle = '#fff'; ctx.fillText(d.jam, pad, y);
   const xj = pad + ctx.measureText(d.jam).width + u*2.4;
   const bay = ctx.shadowBlur; ctx.shadowBlur = 0;
   ctx.fillStyle = '#fbbf24'; ctx.fillRect(xj, y - jamS*.78, u*.7, jamS*.8); ctx.shadowBlur = bay;
-  ctx.fillStyle = '#fff'; ctx.font = fontCap(u*3.6, true); ctx.fillText(d.tgl, xj + u*2, y - jamS*.42);
-  ctx.font = fontCap(u*3.4, false); ctx.fillText(d.sub, xj + u*2, y - jamS*.02);
-  if (logoKanan && logoImg){       // logo di sisi kanan baris jam (mode bingkai)
+  ctx.fillStyle = '#fff'; ctx.font = fontCap(u*3.6, true); ctx.fillText(d.tgl, xj + u*2, y);
+  if (logoKanan && logoImg){
     const lh = jamS*.95, lw = Math.min(lh * logoImg.width / logoImg.height, W*.3);
     ctx.drawImage(logoImg, W - pad - lw, y - jamS*.85, lw, lw * logoImg.height / logoImg.width);
   }
   y += u*2;
-  baris.forEach(([t,s,b,w]) => { y += s*1.35; ctx.font = fontCap(s,b); ctx.fillStyle = w; ctx.fillText(t, pad, y - s*.25); });
+  atas.forEach(([t,s,b,w]) => { y += s*1.35; ctx.font = fontCap(s,b); ctx.fillStyle = w; ctx.fillText(t,pad,y-s*.25); });
+  y += u*2;
+  const mapY = y - u*2;
+  const detailX = pad + petaW + gap;
+  gambarPetaMini(ctx,pad,mapY,petaW,petaH,pos ? pos.coords : null);
+  let yd = y;
+  bawah.forEach(([t,s,b,w]) => { yd += s*1.35; ctx.font = fontCap(s,b); ctx.fillStyle = w; ctx.fillText(t,detailX,yd-s*.25); });
   if (kode){
     ctx.font = fontCap(u*2.5, false); ctx.fillStyle = 'rgba(255,255,255,.7)';
     const tk = `Kode foto: ${kode}  ·  GeoFoto Gizi`;
-    ctx.fillText(tk, W - pad - ctx.measureText(tk).width, y + u*4);
+    ctx.fillText(tk, W - pad - ctx.measureText(tk).width, y0 + L.tinggi - pad*.2);
   }
 }
 /** Mode "di atas foto": keterangan menempel di bagian bawah foto */
@@ -654,9 +718,6 @@ $('thumb').onclick = () => bukaPratinjau(0);
 function isiChip(){ $('chipKegiatan').textContent = (S.aturTanggal ? '📅 ' : '📋 ') + (S.kegiatan || 'Pilih kegiatan…') + (S.tempat ? ' · ' + S.tempat : ''); }
 function bukaKegiatan(){
   $('inKegiatan').value = S.kegiatan; $('inTempat').value = S.tempat; $('inCatatan').value = S.catatan;
-  $('cAturTanggal').checked = !!S.aturTanggal;
-  $('inTanggalKegiatan').value = S.tanggalKegiatan || hariIni();
-  $('boxAturTanggal').classList.toggle('hide', !S.aturTanggal);
   const L = S.kegLalu, pl = $('pakaiLagi'); pl.innerHTML = '';
   if (!S.kegiatan && L && L.kegiatan){
     const b = document.createElement('button'); b.className = 'lagi';
@@ -682,19 +743,13 @@ function cekHariBaru(){
   if (S.kegTgl === hariIni()) return false;
   if (S.kegiatan) S.kegLalu = { kegiatan:S.kegiatan, tempat:S.tempat };
   S.kegiatan = ''; S.tempat = ''; S.catatan = ''; S.susulan = false; S.tglKeg = '';
-  S.aturTanggal = false; S.tanggalKegiatan = ''; S.kegTgl = hariIni();
+  S.kegTgl = hariIni();
   simpanS(); isiChip(); gambarOverlay();
   return true;
 }
 $('simpanKegiatan').onclick = () => {
-  const keg = $('inKegiatan').value.trim(), manual = $('cAturTanggal').checked, tk = $('inTanggalKegiatan').value;
+  const keg = $('inKegiatan').value.trim();
   if (!keg && !S.tanpaKeg) return toast('Isi nama kegiatan dulu ya');
-  if (manual && !tk) return toast('Pilih tanggal kegiatan terlebih dahulu');
-  S.aturTanggal = manual;
-  S.tanggalKegiatan = manual ? tk : '';
-  // Keep legacy properties synchronized for compatibility with existing saved settings.
-  S.susulan = manual && tk < hariIni();
-  S.tglKeg = S.susulan ? tk : '';
   S.kegTgl = hariIni();
   S.kegiatan = keg; S.tempat = $('inTempat').value.trim(); S.catatan = $('inCatatan').value.trim();
   simpanS(); isiChip(); gambarOverlay(); $('panelKegiatan').classList.remove('on');
@@ -732,6 +787,9 @@ $('simpanSetel').onclick = () => {
   S.daftar = $('inDaftar').value.trim() || DAFTAR_AWAL;
   S.ukuran = $('pilUkuran').querySelector('.on')?.dataset.v || 'kecil';
   S.format = $('pilFormat').querySelector('.on')?.dataset.v || 'angka'; S.tanpaKeg = $('cTanpa').checked;
+  S.aturTanggal = $('cAturTanggal').checked;
+  S.tanggalKegiatan = S.aturTanggal ? $('inTanggalKegiatan').value : '';
+  if (S.aturTanggal && !S.tanggalKegiatan) return toast('Pilih tanggal kegiatan terlebih dahulu');
   S.alamat = $('cAlamat').checked; S.koord = $('cKoord').checked; S.kode = $('cKode').checked; S.auto = $('cAuto').checked;
   simpanS(); muatLogo(); setTimeout(gambarOverlay, 100); cariAlamat();
   $('panelSetel').classList.remove('on'); toast('Pengaturan disimpan');

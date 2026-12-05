@@ -1,7 +1,7 @@
 {
-  "name": "GeoFoto Gizi v2 — Kamera Lapangan",
-  "short_name": "GeoFoto Gizi v2",
-  "description": "Kamera lapangan dengan tanggal kegiatan yang dapat diatur, cap waktu aktual, lokasi GPS, dan dokumentasi kegiatan.",
+  "name": "GeoFoto Gizi v2.1 — Kamera Lapangan",
+  "short_name": "GeoFoto Gizi 2.1",
+  "description": "Dokumentasi foto lapangan dengan tanggal kegiatan manual, peta lokasi OpenStreetMap, GPS, dan watermark.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
