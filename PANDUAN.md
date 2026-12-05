@@ -17,7 +17,7 @@ GeoFoto Gizi v2 adalah penyempurnaan dari Versi 1. Aplikasi tetap berbasis web/P
 3. Centang **Atur tanggal kegiatan secara manual**.
 4. Pilih tanggal yang ingin dicantumkan pada foto.
 5. Ketuk **Pakai**.
-6. Tanggal pilihan akan tercetak pada watermark. Jam, tanggal pemotretan aktual pada keterangan tambahan, dan metadata EXIF tetap menunjukkan waktu pengambilan foto sebenarnya.
+6. Tanggal pilihan akan tercetak pada watermark tanpa keterangan tambahan “Tanggal kegiatan” atau “foto diambil”. Jam pemotretan dan metadata EXIF tetap menunjukkan waktu pengambilan foto sebenarnya.
 
 Jika pilihan manual tidak dicentang, tanggal pada foto mengikuti tanggal HP secara otomatis.
 

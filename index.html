@@ -371,8 +371,9 @@ function dataCap(t){
   if (S.aturTanggal && S.tanggalKegiatan){
     const [y,m,h] = S.tanggalKegiatan.split('-').map(Number), k = new Date(y, m-1, h);
     d.tgl = fmtTgl(k);
-    d.sub = `Tanggal kegiatan · foto diambil ${tglAngka(t)}`;
-    d.susulan = `📅 Tanggal kegiatan diatur manual`;
+    // Tanggal kegiatan ditampilkan tanpa keterangan tambahan.
+    d.sub = '';
+    d.susulan = '';
   }
   return d;
 }
